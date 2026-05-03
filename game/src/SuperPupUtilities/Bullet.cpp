@@ -1,4 +1,6 @@
 #include <SuperPupUtilities/Bullet.hpp>
+#include <AICombat/BrawlerStateMachine.hpp>
+#include <AICombat/WizardStateMachine.hpp>
 
 #include <Canis/App.hpp>
 #include <Canis/ConfigHelper.hpp>
@@ -234,6 +236,13 @@ namespace SuperPupUtilities
             hit.entity->GetComponent<Canis::Rigidbody>().AddForce(
                 direction * hitImpulse,
                 Canis::Rigidbody3DForceMode::IMPULSE);
+        }
+        if (IsValidTarget(*hit.entity) && damage > 0)
+        {
+            if (AICombat::BrawlerStateMachine* brawlerStateMachine = hit.entity->GetScript<AICombat::BrawlerStateMachine>())
+                brawlerStateMachine->TakeDamage(damage);
+            if (AICombat::WizardStateMachine* wizardStateMachine = hit.entity->GetScript<AICombat::WizardStateMachine>())
+                wizardStateMachine->TakeDamage(damage);
         }
 
         if (destroyOnImpact)

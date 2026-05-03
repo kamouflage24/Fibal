@@ -37,3 +37,4 @@ Entities:
       hitImpulse: 6
       targetTags:
         - Player
+        - Blue

@@ -372,6 +372,29 @@ namespace AICombat
         entity.Destroy();
     }
 
+    void BrawlerStateMachine::TakeHeal(int _heal)
+    {
+        if (!IsAlive())
+            return;
+        const int healToApply = std::max(_heal, 0);
+        if (healToApply <= 0)
+            return;
+        m_currentHealth = std::min(maxHealth, m_currentHealth + healToApply);
+
+        if (m_hasBaseColor && entity.HasComponent<Canis::Material>());
+        {
+            Canis::Material& material = entity.GetComponent<Canis::Material>();
+            const float healthRatio = (maxHealth > 0) ? (static_cast<float>(m_currentHealth) / static_cast<float>(maxHealth)) : 0.0f;
+
+            material.color = Canis::Vector4(
+                m_baseColor.x * (0.5f + (0.5f * healthRatio)),
+                m_baseColor.y * (0.5f + (0.5f * healthRatio)),
+                m_baseColor.z * (0.5f + (0.5f * healthRatio)),
+                m_baseColor.w);
+        }
+        
+    }
+
     void BrawlerStateMachine::PlayHitSfx()
     {
         const Canis::AudioAssetHandle& selectedSfx = m_useFirstHitSfx ? hitSfxPath1 : hitSfxPath2;

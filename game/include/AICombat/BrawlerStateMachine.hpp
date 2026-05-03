@@ -87,6 +87,7 @@ namespace AICombat
         void ResetHammerPose();
         void SetHammerSwing(float _normalized);
         void TakeDamage(int _damage);
+        void TakeHeal(int _heal);
         bool IsAlive() const;
 
     private:
@@ -99,6 +100,8 @@ namespace AICombat
         bool m_hasBaseColor = false;
         bool m_useFirstHitSfx = true;
     };
+    
+
 
     void RegisterBrawlerStateMachineScript(Canis::App& _app);
     void UnRegisterBrawlerStateMachineScript(Canis::App& _app);

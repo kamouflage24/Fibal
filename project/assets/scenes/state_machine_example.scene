@@ -129,9 +129,9 @@ Entities:
     Tag: Blue
     Canis::Transform:
       active: true
-      position: [-4, 1, 0]
-      rotation: [0, 0, 0]
-      scale: [1, 1, 1]
+      position: [-5.2946777, 1, 4.3664427]
+      rotation: [0, -0, 0]
+      scale: [2, 2, 2]
       parent: 0
       children:
         - 11979571633178964622
@@ -168,7 +168,7 @@ Entities:
       targetTag: Red
       detectionRange: 20
       bodyColliderSize: [1, 1, 1]
-      moveSpeed: 3.4
+      moveSpeed: 1
       hammerRestDegrees: 140
       hammerSwingDegrees: -120
       attackRange: 2.2
@@ -209,9 +209,9 @@ Entities:
     Tag: Red
     Canis::Transform:
       active: true
-      position: [4, 1, 0]
-      rotation: [0, 3.1415927, 0]
-      scale: [1, 1, 1]
+      position: [5.9748545, 1, -5.376378]
+      rotation: [2.8629358e-05, 0.47094092, -1.9310377e-05]
+      scale: [0.9999907, 1, 0.9999907]
       parent: 0
       children:
         - 17922756738381035608
@@ -244,17 +244,18 @@ Entities:
       color: [0.93, 0.32, 0.3, 1]
       ModelAsset:
         uuid: 17154083321347000101
-    AICombat::BrawlerStateMachine:
+    AICombat::WizardStateMachine:
       targetTag: Blue
-      detectionRange: 20
+      detectionRange: 25
       bodyColliderSize: [1, 1, 1]
-      moveSpeed: 3.4
+      moveSpeed: 3
       hammerRestDegrees: 140
       hammerSwingDegrees: -120
-      attackRange: 2.2
-      attackDuration: 0.75
-      attackDamageTime: 0.24
-      maxHealth: 40
+      attackRange: 8
+      castDuration: 1.2
+      damageTime: 0.8
+      spellDamage: 10
+      maxHealth: 25
       logStateChanges: true
       hammerVisual: 17922756738381035608
       hitSfxPath1:
@@ -263,8 +264,31 @@ Entities:
       hitSfxPath2:
         uuid: 15814014518013310489
         path: assets/audio/sfx/hit_2.ogg
-      hitSfxVolume: 0.1
+      hitSfxVolume: 1
       deathEffectPrefab: 1932126691914227009
+      projectileCode: assets/prefabs/laser_tag_bullet.scene
+      projectileSpeed: 10
+      projectileLifetime: 5
+      projectileDamage: 10
+      projectileHitImpulse: 0
+    SuperPupUtilities::Bullet:
+      damage: 40
+      speed: 20
+      lifeTime: 10
+      gravity: 0
+      destroyOnImpact: true
+      destroyEntityWhenDone: true
+      autoLaunch: false
+      collisionMask: 4294967295
+      hitImpulse: 0
+      targetTags:
+        - Blue
+    SuperPupUtilities::SimpleObjectPool:
+      logWarnings: true
+      pools:
+        - code: assets/prefabs/laser_tag_bullet.scene
+          prefab: 16543449644754534652
+          size: 1
   - Entity: 17922756738381035608
     Name: Right Hand Root
     Tag: ""

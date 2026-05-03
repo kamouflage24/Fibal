@@ -1,7 +1,7 @@
 #include <AICombat/HammerDamage.hpp>
 
 #include <AICombat/BrawlerStateMachine.hpp>
-
+#include <AICombat/WizardStateMachine.hpp>
 #include <Canis/App.hpp>
 #include <Canis/ConfigHelper.hpp>
 
@@ -94,7 +94,7 @@ namespace AICombat
             if (other == nullptr || !other->active || other == owner || HasDamagedThisSwing(*other))
                 continue;
 
-            BrawlerStateMachine* targetStateMachine = other->GetScript<BrawlerStateMachine>();
+            AICombat::WizardStateMachine* targetStateMachine = other->GetScript<AICombat::WizardStateMachine>();
             if (targetStateMachine == nullptr || !targetStateMachine->IsAlive())
                 continue;
 
