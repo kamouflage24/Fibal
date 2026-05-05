@@ -238,13 +238,15 @@ namespace SuperPupUtilities
                 direction * hitImpulse,
                 Canis::Rigidbody3DForceMode::IMPULSE);
         }
-        if (IsValidTarget(*hit.entity) && heal > 0)
+         if (IsValidTarget(*hit.entity) && heal > 0)
         {
             if (AICombat::BrawlerStateMachine* brawlerStateMachine = hit.entity->GetScript<AICombat::BrawlerStateMachine>())
-                brawlerStateMachine->TakeDamage(heal);
+                brawlerStateMachine->TakeHeal(heal);
             if (AICombat::WizardStateMachine* wizardStateMachine = hit.entity->GetScript<AICombat::WizardStateMachine>())
-                wizardStateMachine->TakeDamage(heal);
+                wizardStateMachine->TakeHeal(heal);
         }
+
+        
 
         if (destroyOnImpact)
             DestroyVac();

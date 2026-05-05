@@ -4,7 +4,7 @@
 #include <SuperPupUtilities/StateMachine.hpp>
 #include <SuperPupUtilities/SimpleObjectPool.hpp>
 #include <SuperPupUtilities/Vac.hpp>
-
+#include <unordered_set>
 #include <string>
 
 
@@ -22,14 +22,14 @@ namespace AICombat
 
         };
 
-        class MedChaseState : public SuperPupUtilities::State
+        class MedRunState : public SuperPupUtilities::State
         {
             public:
-            static constexpr const char* Name = "MedChaseState";
+            static constexpr const char* Name = "MedRunState";
             float moveSpeed = 3.0f;
             float preferredDistance = 6.0f;
 
-            explicit MedChaseState(SuperPupUtilities::StateMachine& _stateMachine);
+            explicit MedRunState(SuperPupUtilities::StateMachine& _stateMachine);
             void Enter() override;
             void Update(float _dt) override;
         };
@@ -64,7 +64,7 @@ namespace AICombat
                 Canis::AudioAssetHandle hitSfxPath2 = { .path = "assets/audio/sfx/hit_2.ogg" };
                 float hitSfxVolume = 1.0f;
                 Canis::SceneAssetHandle deathEffectPrefab = { .path = "assets/prefabs/brawler_death_particles.scene" };
-                std::string projectileCode = "assets/prefabs/laser_tag_bullet.scene";
+                std::string projectileCode = "assets/prefabs/laser_tag_vac.scene";
                 float projectileSpeed = 10.0f;
                 float projectileLifetime = 5.0f;
                 float projectileHeal = 10.0f;
@@ -75,15 +75,16 @@ namespace AICombat
                explicit MedicStateMachine(Canis::Entity& _entity);
 
                MedIdleState medidleState;
-               MedChaseState medchaseState;
+               MedRunState medchaseState;
                HealState healState;
 
                void Create() override;
                void Ready() override;
                void Destroy() override;
                void Update(float _dt) override; 
+               
 
-                Canis::Entity* FindClosestTarget() const;
+                Canis::Entity* FindLowestAlly() const;
                 float DistanceTo(const Canis::Entity& _other) const;
                 void FaceTarget(const Canis::Entity& _target);
                 void MoveTowards(const Canis::Entity& _target, float _speed, float _dt);
@@ -98,6 +99,10 @@ namespace AICombat
                 void TakeHeal(int _Heal);
                 bool IsAlive() const;
                 void FireProjectile();
+                Canis::Entity* m_currentHealTarget = nullptr;
+                static std::unordered_set<Canis::Entity*> s_targetsBeingHealed;
+
+                float m_healAccumulator = 0.0f;
 
             private:
                 void PlayHitSfx();

@@ -129,7 +129,7 @@ Entities:
     Tag: Blue
     Canis::Transform:
       active: true
-      position: [-5.2946777, 1, 4.3664427]
+      position: [-5.2946777, 1, 5.55081]
       rotation: [0, -0, 0]
       scale: [2, 2, 2]
       parent: 0
@@ -174,7 +174,7 @@ Entities:
       attackRange: 2.2
       attackDuration: 0.75
       attackDamageTime: 0.24
-      maxHealth: 40
+      maxHealth: 100
       logStateChanges: true
       hammerVisual: 11979571633178964622
       hitSfxPath1:
@@ -183,7 +183,7 @@ Entities:
       hitSfxPath2:
         uuid: 15814014518013310489
         path: assets/audio/sfx/hit_2.ogg
-      hitSfxVolume: 0.1
+      hitSfxVolume: 23
       deathEffectPrefab: 1932126691914227009
   - Entity: 920101
     Name: Blue Hammer Handle
@@ -209,9 +209,9 @@ Entities:
     Tag: Red
     Canis::Transform:
       active: true
-      position: [5.9748545, 1, -5.376378]
-      rotation: [2.8629358e-05, 0.47094092, -1.9310377e-05]
-      scale: [0.9999907, 1, 0.9999907]
+      position: [4.2609878, 1, -2.6136858]
+      rotation: [3.906465e-05, 0.73342294, -4.6479363e-05]
+      scale: [2, 2, 2]
       parent: 0
       children:
         - 17922756738381035608
@@ -272,7 +272,7 @@ Entities:
       projectileDamage: 10
       projectileHitImpulse: 0
     SuperPupUtilities::Bullet:
-      damage: 40
+      damage: 10
       speed: 20
       lifeTime: 10
       gravity: 0

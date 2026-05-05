@@ -1,6 +1,6 @@
 #include <AICombat/MedicStateMachine.hpp>
-
-
+#include <AICombat/WizardStateMachine.hpp>
+#include <AICombat/BrawlerStateMachine.hpp>
 #include <SuperPupUtilities/SimpleObjectPool.hpp>
 #include <Canis/App.hpp>
 #include <Canis/AudioManager.hpp>
@@ -28,25 +28,25 @@ namespace AICombat
      {
         if (MedicStateMachine* medicStatMachine = dynamic_cast<MedicStateMachine*>(m_stateMachine))
         {
-            if(medicStatMachine->FindClosestTarget() != nullptr)
-                medicStatMachine->ChangeState(MedChaseState::Name);
+            if(medicStatMachine->FindLowestAlly() != nullptr)
+                medicStatMachine->ChangeState(MedRunState::Name);
         }
             
     }
-    MedChaseState::MedChaseState(SuperPupUtilities::StateMachine& _stateMachine) : State(Name, _stateMachine){}
+    MedRunState::MedRunState(SuperPupUtilities::StateMachine& _stateMachine) : State(Name, _stateMachine){}
 
-    void MedChaseState::Enter()
+    void MedRunState::Enter()
     {
         if(MedicStateMachine* medicStatMachine = dynamic_cast<MedicStateMachine*>(m_stateMachine))  
             medicStatMachine->ResetHammerPose();
     }
 
-    void MedChaseState::Update(float _dt)
+    void MedRunState::Update(float _dt)
     {
         MedicStateMachine* medicStatMachine = dynamic_cast<MedicStateMachine*>(m_stateMachine);
         if (medicStatMachine == nullptr)
             return;
-        Canis::Entity* target = medicStatMachine->FindClosestTarget();
+        Canis::Entity* target = medicStatMachine->FindLowestAlly();
 
         if(target == nullptr)
         {
@@ -55,12 +55,14 @@ namespace AICombat
         }
         medicStatMachine->FaceTarget(*target);
 
+        medicStatMachine->MoveTowards(*target, moveSpeed, _dt);
+
         if(medicStatMachine->DistanceTo(*target) <= medicStatMachine->GetAttackRange())
         {
             medicStatMachine->ChangeState(HealState::Name);
             return;
         }
-        medicStatMachine->MoveTowards(*target, moveSpeed, _dt);
+        
     }
     HealState::HealState(SuperPupUtilities::StateMachine& _stateMachine) : State(Name, _stateMachine){}
 
@@ -68,6 +70,8 @@ namespace AICombat
     {
         if (MedicStateMachine* medicStatMachine = dynamic_cast<MedicStateMachine*>(m_stateMachine))
             medicStatMachine->SetHammerSwing(0.0f);
+        
+        
     }
 
     void HealState::Update(float _dt)
@@ -76,7 +80,7 @@ namespace AICombat
         if(medicStatMachine == nullptr)
             return;
         
-        if (Canis::Entity* target = medicStatMachine->FindClosestTarget())
+        if (Canis::Entity* target = medicStatMachine->FindLowestAlly())
             medicStatMachine->FaceTarget(*target);
         
         const float duration = std::max(castDuration, 0.001f);
@@ -90,8 +94,8 @@ namespace AICombat
         if(medicStatMachine->GetStateTime() < duration)
             return;
         
-        if(medicStatMachine->FindClosestTarget() != nullptr)
-            medicStatMachine->ChangeState(MedChaseState::Name);
+        if(medicStatMachine->FindLowestAlly() != nullptr)
+            medicStatMachine->ChangeState(MedRunState::Name);
         else
             medicStatMachine->ChangeState(MedIdleState::Name);
         
@@ -209,41 +213,54 @@ MedicStateMachine::MedicStateMachine(Canis::Entity& _entity) :
         SuperPupUtilities::StateMachine::Update(_dt);
     }
 
-    Canis::Entity* MedicStateMachine::FindClosestTarget() const
+    Canis::Entity* MedicStateMachine::FindLowestAlly() const
     {
         if (targetTag.empty() || !entity.HasComponent<Canis::Transform>())
             return nullptr;
+        const Canis::Vector3 origin = entity.GetComponent<Canis::Transform>().GetGlobalPosition();
+        Canis::Entity* bestTarget = nullptr;
+        float lowestHealthRatio = std::numeric_limits<float>::max();
+        float closestDistance = std::numeric_limits<float>::max();
 
-        const Canis::Transform& transform = entity.GetComponent<Canis::Transform>();
-        const Canis::Vector3 origin = transform.GetGlobalPosition();
-        Canis::Entity* closestTarget = nullptr;
-        float closestDistance = detectionRange;
+        for(Canis::Entity* candidate : entity.scene.GetEntitiesWithTag(targetTag)){
+            if(candidate == nullptr || candidate == &entity || !candidate->active)
+                continue;
+            if(!candidate->HasComponent<Canis::Transform>())
+                continue;
+            const float distance = glm::distance(
+                origin,
+                candidate->GetComponent<Canis::Transform>().GetGlobalPosition());
+            if(distance > detectionRange)
+                continue;
+            
+            float healthRatio = 1.0f;
+            bool canHeal = false;
 
-        for (Canis::Entity* candidate : entity.scene.GetEntitiesWithTag(targetTag))
-        {
-            if (candidate == nullptr || candidate == &entity || !candidate->active)
+            if(auto* brawler = candidate->GetScript<BrawlerStateMachine>()){
+                canHeal = brawler->IsAlive() && brawler->GetCurrentHealth() < brawler->maxHealth;
+                healthRatio = static_cast<float>(brawler->GetCurrentHealth()) / std::max(brawler->maxHealth, 1);
+            }
+            else if(auto* wizard = candidate->GetScript<WizardStateMachine>()){
+                canHeal = wizard->IsAlive() && wizard->GetCurrentHealth() < wizard->maxHealth;
+                healthRatio = static_cast<float>(wizard->GetCurrentHealth()) / std::max(wizard->maxHealth, 1);
+            }
+            else if(auto* medic = candidate->GetScript<MedicStateMachine>()){
+                canHeal = medic->IsAlive() && medic->GetCurrentHealth() < medic->maxHealth;
+                healthRatio = static_cast<float>(medic->GetCurrentHealth()) / std::max(medic->maxHealth, 1);
+            }
+            if(!canHeal)
                 continue;
 
-            if (!candidate->HasComponent<Canis::Transform>())
-                continue;
-
-            if (const MedicStateMachine* other = candidate->GetScript<MedicStateMachine>())
+            if(healthRatio < lowestHealthRatio || (healthRatio == lowestHealthRatio && distance < closestDistance))
             {
-                if (!other->IsAlive())
-                    continue;
+                lowestHealthRatio = healthRatio;
+                closestDistance = distance;
+                bestTarget = candidate;
             }
 
-            const Canis::Vector3 candidatePosition = candidate->GetComponent<Canis::Transform>().GetGlobalPosition();
-            const float distance = glm::distance(origin, candidatePosition);
-
-            if (distance > detectionRange || distance >= closestDistance)
-                continue;
-
-            closestDistance = distance;
-            closestTarget = candidate;
         }
 
-        return closestTarget;
+       return bestTarget;
     }
 
     float MedicStateMachine::DistanceTo(const Canis::Entity& _other) const
@@ -396,19 +413,16 @@ MedicStateMachine::MedicStateMachine(Canis::Entity& _entity) :
         Canis::Vector3 rotation = Canis::Vector3(0.0f, transform.rotation.y, 0.0f);
         
         Canis::Entity* projectile = pool->Spawn(projectileCode, position, rotation);
-        if(projectile == nullptr)
-            return;  
         
         
-        if (auto* vac = projectile->GetScript<SuperPupUtilities::Vac>())
+        
+        if (SuperPupUtilities::Vac* vac = projectile->GetScript<SuperPupUtilities::Vac>())
         {
             vac->heal = static_cast<int>(projectileHeal);
             vac->speed = projectileSpeed;
             vac->lifeTime = projectileLifetime;
             vac->hitImpulse = projectileHitImpulse;
             vac->collisionMask = static_cast<Canis::Mask>(-1);
-            if (!allyTag.empty())
-                vac->targetTags.push_back(allyTag);
             vac->Launch();
         }
       if(projectile != nullptr){
